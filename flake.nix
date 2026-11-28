@@ -17,33 +17,37 @@
     surrealdb,
     ...
   }: let
-    system = "x86_64-linux";
-    pkgs = import nixpkgs {
-      inherit system;
-      config.allowUnfree = true;
-    };
-    pkgs-unstable = import nixpkgs-unstable {
-      inherit system;
-      config.allowUnfree = true;
-    };
+    systems = ["x86_64-linux" "aarch64-darwin" "x86_64-darwin"];
   in {
-    devShells.${system}.default = pkgs.mkShell {
-      packages = with pkgs;
-        [
-          cargo
-          rustc
-          rustup
-          rustfmt
-          openssl
-          pkg-config
-          websocat
-          surrealdb.packages.${system}.default
-          mkcert
-          clippy
-        ]
-        ++ (with pkgs-unstable; [
-          surrealist
-        ]);
-    };
+    # BEGIN AI-GENERATED
+    devShells = builtins.listToAttrs (map (system: let
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+      };
+      pkgs-unstable = import nixpkgs-unstable {
+        inherit system;
+        config.allowUnfree = true;
+      };
+    in {
+      name = system;
+      value.default = pkgs.mkShell {
+        packages = with pkgs;
+          [
+            cargo
+            rustc
+            rustup
+            rustfmt
+            openssl
+            pkg-config
+            websocat
+            surrealdb.packages.${system}.default
+            mkcert
+            clippy
+          ]
+          ++ (if system == "x86_64-linux" then [pkgs-unstable.surrealist] else []);
+      };
+    }) systems);
+    # END AI-GENERATED
   };
 }
