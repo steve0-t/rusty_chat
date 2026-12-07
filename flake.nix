@@ -17,7 +17,7 @@
     surrealdb,
     ...
   }: let
-    systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin" "x86_64-darwin"];
+    systems = ["x86_64-linux" "aarch64-linux" "aarch64-darwin"];
   in {
     # BEGIN AI-GENERATED
     devShells = builtins.listToAttrs (map (system: let
@@ -29,27 +29,30 @@
           inherit system;
           config.allowUnfree = true;
         };
+        surreal = surrealdb.packages.${system}.default;
+        # SurrealDB's Cargo config names a cross linker. Use Nix's native compiler
+        # for both the dependency artifacts and the final build on ARM64 Linux.
+        nativeLinker = { CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER = "cc"; };
       in {
         name = system;
         value.default = pkgs.mkShell {
-          packages = with pkgs;
-            [
-              cargo
-              rustc
-              rustup
-              rustfmt
-              openssl
-              pkg-config
-              websocat
-              surrealdb.packages.${system}.default
-              mkcert
-              clippy
-            ]
-            ++ (
-              if system == "x86_64-linux"
-              then [pkgs-unstable.surrealist]
-              else []
-            );
+          packages = with pkgs; [
+            libgcc
+            cargo
+            rustc
+            rustup
+            rustfmt
+            openssl
+            pkg-config
+            websocat
+              (if system == "aarch64-linux"
+              then surreal.overrideAttrs (old: nativeLinker // {
+                cargoArtifacts = old.cargoArtifacts.overrideAttrs (_: nativeLinker);
+              })
+              else surreal)
+            mkcert
+            clippy
+          ];
         };
       })
       systems);
