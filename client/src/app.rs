@@ -59,7 +59,7 @@ pub struct LoginState {
     pub password: String,
     pub focused_field: LoginField,
     pub show_password: bool,
-    pub message: Option<String>,
+    pub message: Option<&'static str>,
 }
 
 #[derive(Debug)]
