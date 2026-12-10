@@ -1,4 +1,3 @@
-use anyhow::Error;
 use anyhow::anyhow;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -9,7 +8,13 @@ use crate::app::AppCommand;
 use crate::app::LoginField;
 use crate::app::LoginState;
 use crate::app::Screen;
-use crate::app::Screen::Main;
+
+const USERNAME_TOO_LONG: &str = "Username is too long";
+const PASSWORD_TOO_LONG: &str = "Password is too long";
+const USERNAME_PASSWORD_TOO_LONG: &str = "Username and password are too long";
+const NO_PASSWORD_PROVIDED: &str = "No password was provided";
+const NO_USERNAME_PROVIDED: &str = "No username was provided";
+const NOTHING_PROVIDED: &str = "You haven't entered anything!";
 
 pub fn update(app: &mut App, key_event: KeyEvent) -> Option<AppCommand> {
     match key_event.code {
@@ -38,6 +43,21 @@ pub fn update(app: &mut App, key_event: KeyEvent) -> Option<AppCommand> {
 }
 
 fn handle_login_key_event(state: &mut LoginState, key_event: KeyEvent) -> Option<AppCommand> {
+    state.message = None;
+
+    if state.username.len() > state.username.capacity() {
+        state.message = Some(USERNAME_TOO_LONG);
+   }
+
+    if state.password.len() > state.password.capacity() {
+        state.message = Some(PASSWORD_TOO_LONG)
+    }
+
+    if state.password.len() > state.password.capacity()
+    && state.username.len() > state.username.capacity() {
+        state.message = Some(USERNAME_PASSWORD_TOO_LONG)
+    }
+
     match key_event.code {
         KeyCode::Tab => {
             match state.focused_field {
@@ -82,12 +102,16 @@ fn handle_login_key_event(state: &mut LoginState, key_event: KeyEvent) -> Option
 }
 
 fn process_input(state: &mut LoginState) -> Result<()> {
+    // println!("Entered pressed");
     if state.username.is_empty() && state.password.is_empty() {
-        state.message = Some(String::from("You haven't entered anything!"));
+        // println!("NOTHING_PROVIDED");
+        state.message = Some(NOTHING_PROVIDED);
     } else if !state.username.is_empty() && state.password.is_empty() {
-        state.message = Some(String::from("You need to enter password as well!"));
+        // println!("NO_PASSWORD_PROVIDED");
+        state.message = Some(NO_PASSWORD_PROVIDED);
     } else if state.username.is_empty() && !state.password.is_empty() {
-        state.message = Some(String::from("No username was given!"));
+        // println!("NO_USERNAME_PROVIDED");
+        state.message = Some(NO_USERNAME_PROVIDED);
     } else {
         return Ok(());
     }
