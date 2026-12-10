@@ -1,13 +1,8 @@
 use std::{
-    collections::HashMap,
-    fs::File,
-    io::{self, BufRead, Read},
-    sync::Arc,
-    thread::{self},
-    time::Duration,
+    collections::HashMap, fs::File, io::{self, BufRead, Read}, process::exit, sync::Arc, thread::{self}, time::Duration,
 };
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 
 use futures_util::{
     SinkExt, StreamExt,
@@ -34,11 +29,10 @@ use tokio_tungstenite::{
 use tokio_util::sync::CancellationToken;
 
 use client::{
-    app::{self, AppCommand, ConnectionStatus, LoginField, LoginState, MainState},
-    app_event::{AppEvent, EventHandler},
-    tui::Tui,
-    update,
+    app::{self, AppCommand, ConnectionStatus, LoginField, LoginState, MainState, Screen}, app_event::{AppEvent, EventHandler}, tui::Tui, update,
 };
+
+use serde::Deserialize;
 
 pub const SERVER_IP: &str = "wss://127.0.0.1:9090";
 
@@ -55,6 +49,7 @@ enum NetworkingMessages {
     FailedToReceiveMessage = 3,
 }
 
+#[derive(Debug, Deserialize)]
 enum NetworkCommand {
     LogIn { username: String, pswd: String },
 }
@@ -138,21 +133,38 @@ async fn main() -> Result<()> {
             AppEvent::Tick => {}
 
             AppEvent::Key(key_event) => {
-                if let Some(event) = update::update(&mut app, key_event) {
-                    match event {
+                if let Some(app_cmd) = update::update(&mut app, key_event) {
+                    match app_cmd {
                         app::AppCommand::LogIn => {
-                            match app.screen {
-                                app::Screen::LogIn(ref login_state) => {
-                                    let cmd = NetworkCommand::LogIn {
-                                        username: login_state.username.clone(),
-                                        pswd: login_state.password.clone(),
-                                    };
-                                    if sx_client.send(cmd).await.is_err() {
-                                        app.connection = ConnectionStatus::Disconnected;
-                                    }
-                                }
-                                _ => {}
+                            let app::Screen::LogIn(login_state) = &app.screen else {
+                                continue;
                             };
+
+                            let net_cmd = NetworkCommand::LogIn {
+                                username: login_state.username.clone(),
+                                pswd: login_state.password.clone(),
+                            };
+
+                            if sx_client.send(net_cmd).await.is_err() {
+                                app.connection = ConnectionStatus::Disconnected;
+                                continue;
+                            }
+
+                            // let config: Result<Config, _> = serde_saphyr::from_str(yaml_input);
+
+                            // match app.screen {
+                            //     app::Screen::LogIn(ref login_state) => {
+                            //         let net_cmd = NetworkCommand::LogIn {
+                            //             username: login_state.username.clone(),
+                            //             pswd: login_state.password.clone(),
+                            //         };
+
+                            //         if sx_client.send(net_cmd).await.is_err() {
+                            //             app.connection = ConnectionStatus::Disconnected;
+                            //         }
+                            //     }
+                            //     _ => {}
+                            // };
                             ()
                         }
                     }
@@ -176,9 +188,14 @@ async fn networking_runtime(
     sender: Sender<NetworkingMessages>,
     mut receiver: Receiver<NetworkCommand>,
 ) {
-    let certs: Vec<_> = CertificateDer::pem_file_iter("certs/rootCA.pem")
-        .unwrap()
-        .collect();
+    let certs: Vec<_> = match CertificateDer::pem_file_iter("certs/rootCA.pem") {
+        Ok(bf) => bf.collect(),
+        Err(e) => {
+            eprintln!("Could not parse certificate file: {e:?}");
+            exit(1);
+        }
+    };
+        // .collect();
 
     let mut root_cert_store = RootCertStore::empty();
 
@@ -219,8 +236,8 @@ async fn networking_runtime(
             Some(cmd) = receiver.recv() => {
                 match cmd {
                     NetworkCommand::LogIn { username, pswd } => {
-                        let _ = write.feed(Message::Text(Utf8Bytes::from(username))).await;
-                        let _ = write.feed(Message::Text(Utf8Bytes::from(pswd))).await;
+
+
                         let Ok(_res) = write.flush().await else {
                             let _ = sender.send(NetworkingMessages::FailedToSendAuth).await;
                             break;
