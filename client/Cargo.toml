@@ -4,17 +4,22 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-websocket = { version = "0.27.1", features = ["async", "async-ssl", "bytes", "futures", "native-tls", "sync", "sync-ssl"] }
-surrealdb = { version = "3.1.5" }
-tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
-tungstenite = "0.29.0"
-anyhow = { version = "1.0.103", features = ["backtrace"] }
-tokio = { version = "1.52.3", features = ["full"] }
-tokio-rustls = "0.26.4"
-futures-util = "0.3.32"
-tokio-util = "0.7.18"
-secret-service = { version = "5.0.0", features = ["rt-tokio-crypto-rust"] }
-rand = "0.10.2"
-hex = "0.4.3"
-ratatui = "0.30.2"
-crossterm = "0.29.0"
+# BEGIN AI-GENERATED
+websocket = { workspace = true }
+surrealdb = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tungstenite = { workspace = true }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+futures-util = { workspace = true }
+tokio-util = { workspace = true }
+secret-service = { workspace = true }
+rand = { workspace = true }
+hex = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+# END AI-GENERATED
+
+serde-saphyr = { workspace = true }
+serde = { workspace = true }

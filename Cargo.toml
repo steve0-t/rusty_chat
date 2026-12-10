@@ -11,6 +11,27 @@ edition = "2024"
 resolver = "2"
 members = ["server", "client"]
 
+[workspace.dependencies]
+websocket = { version = "0.27.1", features = ["async", "async-ssl", "bytes", "futures", "native-tls", "sync", "sync-ssl"] }
+surrealdb = { version = "3.1.5" }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
+tungstenite = "0.29.0"
+tokio = { version = "1.52.3", features = ["full"] }
+anyhow = { version = "1.0.103", features = ["backtrace"] }
+surrealdb-types = { version = "3.2.0", features = ["convert", "arbitrary", "reqwest"] }
+tokio-rustls = "0.26.4"
+argon2 = "0.5.3"
+sha2 = "0.11.0"
+rand = "0.10.2"
+hex = "0.4.3"
+futures-util = "0.3.32"
+tokio-util = "0.7.18"
+secret-service = { version = "5.0.0", features = ["rt-tokio-crypto-rust"] }
+ratatui = "0.30.2"
+crossterm = "0.29.0"
+serde-saphyr = "3.0.0"
+serde = "1.0.230"
+
 [profile.dev]
 debug = 2
 
@@ -21,10 +42,6 @@ debug = "line-tables-only"
 # Source - https://stackoverflow.com/a/36604610
 # Posted by Dogbert, modified by community. See post 'Timeline' for change history
 # Retrieved 2026-06-15, License - CC BY-SA 4.0
-
-# [[bin]]
-# name = "server"
-# path = "server/src/main.rs"
 
 # [[bin]]
 # name = "client"
