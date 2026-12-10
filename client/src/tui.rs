@@ -12,9 +12,7 @@ use anyhow::Result;
 pub type CrosstermTerminal = ratatui::Terminal<ratatui::backend::CrosstermBackend<std::io::Stderr>>;
 
 use crate::{
-    app::{App, LoginState, MainState, Screen},
-    app_event::EventHandler,
-    ui,
+    app::{App, ConnectionStatus, LoginState, MainState, Screen}, app_event::EventHandler, ui,
 };
 
 /// representation of a terminal user interface
@@ -53,6 +51,8 @@ impl Tui {
 
     /// high level abstraction over `terminal.draw()`
     pub fn draw(&mut self, app: &mut App) -> Result<()> {
+        let _ = self.render_base(&app.connection);
+
         match &app.screen {
             Screen::Loading => self.render_loading_screen(),
             Screen::LogIn(login_state) => self.render_login_screen(login_state),
@@ -73,6 +73,12 @@ impl Tui {
     pub fn exit(&mut self) -> Result<()> {
         Self::reset()?;
         self.terminal.show_cursor()?;
+        Ok(())
+    }
+
+    fn render_base(&mut self, cs: &ConnectionStatus) -> Result<()> {
+        self.terminal
+            .draw(|frame| ui::render_base(frame, cs))?;
         Ok(())
     }
 
